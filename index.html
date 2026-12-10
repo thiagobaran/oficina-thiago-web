@@ -144,6 +144,13 @@
   .responder textarea { flex:1; min-height:44px; height:44px; resize:vertical; }
   .responder .btn-pri { height:44px; padding:0 18px; }
   #hiloEstado { font-size:12.5px; color:var(--mute); }
+  .hoyRes { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px; }
+  .hoyRes span { background:#fff; border:1px solid var(--line); border-radius:999px; padding:4px 9px; font-size:12px; color:#3b4252; }
+  .hoyItem { display:flex; gap:8px; align-items:baseline; padding:6px 4px; border-bottom:1px solid #f0f1f4; font-size:13px; cursor:pointer; }
+  .hoyItem:hover { background:#fff; }
+  .hoyItem b { font-weight:600; white-space:nowrap; }
+  .hoyItem .t { flex:1; color:#3b4252; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .hoyItem .h { color:var(--mute); font-size:11.5px; white-space:nowrap; }
   @media (max-width: 900px) {
     body { flex-direction:column; overflow:auto; }
     #escena { height:70vh; flex:none; }
@@ -185,6 +192,8 @@
   <div id="cards"></div>
   <h2 id="hPedidos" hidden>Conversaciones</h2>
   <div id="pedidos"></div>
+  <h2 id="hHoyEq" hidden>Hoy en el equipo</h2>
+  <div id="hoyEq"></div>
   <h2>Hoy conviene</h2>
   <ol class="lista" id="hoy"><li class="pie">Sin apertura todavía.</li></ol>
 </aside>
@@ -831,7 +840,7 @@ async function actualizar(forzar) {
       ultNube = Date.now();
       const [is, ps] = await Promise.all([gh(`/repos/${REPO}/issues?labels=oficina-piso&state=open&per_page=30`), gh(`/repos/${REPO}/issues?labels=pedido&state=open&per_page=60`)]);
       pisos = {}; for (const i of is) { const d = leerPiso(i); if (d) pisos[d.piso] = d; }
-      pedidos = ps;
+      pedidos = ps; cargarHoyEq();
       if (!pisos[pisoSel]) pisoSel = Object.keys(pisos).sort((a, b) => pisos[b].ts - pisos[a].ts)[0] || '';
       const d = pisos[pisoSel];
       datos = d ? { ...VACIO, ...d, activos: enLinea(d) ? d.activos : {} } : { ...VACIO };
@@ -1175,7 +1184,7 @@ function pintarPanel() {
 }
 function datoPedido(i) {
   const b = i.body || '', g = k => (b.match(new RegExp('^' + k + ': (.*)$', 'm')) || [])[1] || '';
-  return { piso: g('Piso'), agente: g('Agente'), proyecto: g('Proyecto'), texto: b.split('\n---\n').slice(1).join('\n---\n').trim() };
+  return { piso: g('Piso'), agente: g('Agente'), proyecto: g('Proyecto'), propuesta: !!g('Propuesta'), texto: b.split('\n---\n').slice(1).join('\n---\n').trim() };
 }
 // ================= Conversaciones con el equipo (cada pedido es un hilo) =================
 const NOM = { thiago: 'Vos', capataz: 'Capataz', dev: 'Dev', disenador: 'Diseño', guardian: 'Guardián', comercial: 'Comercial', finanzas: 'Finanzas' };
@@ -1183,7 +1192,7 @@ const COLOR = id => (AG.find(a => a.id === id) || { col: '#8a8f98' }).col;
 const etiquetas = i => (i.labels || []).map(l => l.name);
 function estadoHilo(i) {
   const e = etiquetas(i);
-  if (e.includes('para-thiago')) return ['toca', 'Te toca a vos'];
+  if (e.includes('para-thiago')) return ['toca', datoPedido(i).propuesta && (i.comments || 0) <= 1 ? 'Propuesta de Capataz' : 'Te toca a vos'];
   if (e.includes('trabajando')) return ['trab', 'Trabajando…'];
   if (e.includes('para-equipo')) return ['cola', 'En cola'];
   return ['', 'Guardado'];
@@ -1200,6 +1209,7 @@ function pintarPedidos() {
         <div class="pm">para ${esc(NOM[d.agente] || d.agente || 'Capataz')} · ${esc(d.proyecto || 'sin proyecto')} · ${new Date(i.created_at).toLocaleDateString('es-AR', { day: 'numeric', month: 'short' })}<span class="est ${c}">${txt}</span>${i.comments ? ` · 💬 ${i.comments}` : ''}</div></div>`; }).join('')
     : '<div class="pie">Sin conversaciones en este piso. Tocá «Pedirle algo» en alguien del equipo.</div>');
   box.querySelectorAll('[data-hilo]').forEach(b => b.onclick = () => abrirHilo(+b.dataset.hilo));
+  pintarHoyEq();
 }
 
 const veloHilo = document.getElementById('veloHilo'), hiloMsgs = document.getElementById('hiloMsgs'), hiloTexto = document.getElementById('hiloTexto');
@@ -1236,7 +1246,8 @@ async function cargarHilo(forzar) {
     if (ultimaPreg && ultimaPreg.opciones?.length && etiquetas(i).includes('para-thiago'))
       html += `<div class="opciones">${ultimaPreg.opciones.map(o => `<button data-op="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
     hiloMsgs.innerHTML = html;
-    hiloMsgs.querySelectorAll('[data-op]').forEach(b => b.onclick = () => responder(b.dataset.op, ultimaPreg.de));
+    hiloMsgs.querySelectorAll('[data-op]').forEach(b => b.onclick = () =>
+      d.propuesta && /^no\b/i.test(b.dataset.op) ? descartar(b.dataset.op) : responder(b.dataset.op, d.propuesta ? 'capataz' : ultimaPreg.de));
     hiloMsgs.scrollTop = hiloMsgs.scrollHeight;
     document.getElementById('hiloHecho').hidden = i.state === 'closed';
   } catch (e) { avisar('No se pudo cargar la conversación: ' + e.message); }
@@ -1247,7 +1258,37 @@ function abrirHilo(n) {
   veloHilo.hidden = false; cargarHilo(true);
   clearInterval(hiloT); hiloT = setInterval(() => { if (!document.hidden) cargarHilo(); }, 10000);
 }
-function cerrarHilo() { veloHilo.hidden = true; hiloN = 0; clearInterval(hiloT); }
+function cerrarHilo() { veloHilo.hidden = true; hiloN = 0; clearInterval(hiloT); if (location.hash.startsWith('#hilo=')) history.replaceState(null, '', location.pathname); }
+async function descartar(texto) {   // una propuesta de Capataz que no querés: se archiva sin pasar por el equipo
+  try {
+    await gh(`/repos/${REPO}/issues/${hiloN}/comments`, { method: 'POST', body: JSON.stringify({ body: `<!--oj ${JSON.stringify({ de: 'thiago', para: 'capataz', tipo: 'msg' })}-->\n**Thiago → Capataz**\n\n${texto}` }) });
+    await gh(`/repos/${REPO}/issues/${hiloN}/labels`, { method: 'PUT', body: JSON.stringify({ labels: ['pedido'] }) });
+    await gh(`/repos/${REPO}/issues/${hiloN}`, { method: 'PATCH', body: JSON.stringify({ state: 'closed', state_reason: 'not_planned' }) });
+    pedidos = pedidos.filter(x => x.number !== hiloN); cerrarHilo(); pintarPedidos(); avisar('Propuesta descartada');
+  } catch (e) { avisar('No se pudo: ' + e.message); }
+}
+// Panel «Hoy en el equipo»: lo que se movió hoy, en todos los pisos
+let hoyEq = [], ultHoy = 0;
+function cargarHoyEq() {
+  if (!token || Date.now() - ultHoy < 60000) return;
+  ultHoy = Date.now();
+  const desde = new Date(); desde.setHours(0, 0, 0, 0);
+  gh(`/repos/${REPO}/issues?labels=pedido&state=all&sort=updated&per_page=50&since=${desde.toISOString()}`)
+    .then(r => { hoyEq = r; pintarHoyEq(); }).catch(() => {});
+}
+function pintarHoyEq() {
+  const box = document.getElementById('hoyEq'), h = document.getElementById('hHoyEq');
+  const desde = new Date(); desde.setHours(0, 0, 0, 0);
+  const lista = hoyEq.filter(i => !(i.state === 'closed' && i.state_reason === 'not_planned') && (i.state === 'open' || new Date(i.closed_at) >= desde));
+  h.hidden = !token || !lista.length;
+  if (h.hidden) { box.innerHTML = ''; return; }
+  const est = i => i.state === 'closed' ? ['✓', 'terminado'] : etiquetas(i).includes('para-thiago') ? ['●', 'te espera'] : etiquetas(i).includes('trabajando') ? ['…', 'en curso'] : ['○', 'en cola'];
+  const cuenta = {}; lista.forEach(i => { const k = est(i)[1]; cuenta[k] = (cuenta[k] || 0) + 1; });
+  box.innerHTML = `<div class="hoyRes">${['terminado', 'te espera', 'en curso', 'en cola'].filter(k => cuenta[k]).map(k => `<span>${cuenta[k]} ${k}${cuenta[k] > 1 && k === 'terminado' ? 's' : ''}</span>`).join('')}</div>`
+    + lista.map(i => { const d = datoPedido(i), [ic, txt] = est(i);
+      return `<div class="hoyItem" data-hilo="${i.number}" title="${txt} · piso ${esc(d.piso)}"><span>${ic}</span><b>${esc(NOM[d.agente] || 'Capataz')}</b><span class="t">${esc(i.title.replace(/^\[[^\]]+\]\s*/, ''))}</span><span class="h">${new Date(i.closed_at || i.updated_at).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}</span></div>`; }).join('');
+  box.querySelectorAll('[data-hilo]').forEach(b => b.onclick = () => abrirHilo(+b.dataset.hilo));
+}
 async function responder(texto, para) {
   texto = (texto || '').trim();
   if (!texto || !hiloIssue) return;
@@ -1435,7 +1476,10 @@ function frame(ahora) {
     if (p.burbuja.textContent !== txt) { p.burbuja.textContent = txt; p.burbuja.hidden = !txt; p.burbuja.className = 'burbuja' + (p.estado === 'durmiendo' ? ' zzz' : ''); }
   }
 }
-dibujarTV(); pintarPanel(); actualizar(true);
+dibujarTV(); pintarPanel(); actualizar(true).then(() => {   // link de una notificación: #hilo=N abre esa conversación
+  const m = location.hash.match(/^#hilo=(\d+)$/);
+  if (m && token) abrirHilo(+m[1]);
+});
 if (!token && !ES_LOCAL) abrirLogin();
 requestAnimationFrame(frame);
 </script>
