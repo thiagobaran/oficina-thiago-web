@@ -114,6 +114,36 @@
   .ped .pa { display:flex; gap:6px; margin-top:7px; }
   .mini.ok { background:#e7f6ee; color:#11875a; }
   .mini.ok:hover { background:#d5efe2; }
+  /* Conversaciones con el equipo */
+  .ped { cursor:pointer; transition:box-shadow .15s; }
+  .ped:hover { box-shadow:0 0 0 1.5px #d7d9f7; }
+  .ped.toca { border-color:#f3c98b; background:#fffaf2; }
+  .est { display:inline-block; font:600 10.5px/1 "Segoe UI",sans-serif; padding:3px 7px; border-radius:999px; background:#f1f2f5; color:var(--mute); margin-left:4px; }
+  .est.cola { background:#fff6d6; color:#8a6100; }
+  .est.trab { background:#e4efff; color:#1d5fc4; }
+  .est.toca { background:#ffe9d1; color:#b25400; }
+  .avisoHilo { background:#fff7ec; border:1px solid #f3c98b; color:#8a4b00; border-radius:12px; padding:9px 11px; font-size:13px; margin-bottom:10px; cursor:pointer; }
+  .modal.chat { width:min(620px, 96vw); display:flex; flex-direction:column; max-height:92vh; }
+  #hiloMsgs { flex:1; overflow-y:auto; background:#f6f7f9; border-radius:12px; padding:12px; margin:10px 0; min-height:180px; display:flex; flex-direction:column; gap:10px; }
+  .msg { max-width:86%; align-self:flex-start; }
+  .msg.yo { align-self:flex-end; }
+  .msg .quien { font:600 11.5px/1.2 "Segoe UI",sans-serif; color:var(--mute); margin:0 0 3px 2px; display:flex; align-items:center; gap:5px; }
+  .msg .quien i { width:16px; height:16px; border-radius:50%; display:inline-grid; place-items:center; color:#fff; font:700 9px/1 "Segoe UI",sans-serif; font-style:normal; }
+  .msg.yo .quien { justify-content:flex-end; }
+  .msg .txt { background:#fff; border:1px solid var(--line); border-radius:14px 14px 14px 4px; padding:8px 11px; font-size:13.5px; white-space:pre-wrap; word-break:break-word; }
+  .msg.yo .txt { background:var(--acc); border-color:var(--acc); color:#fff; border-radius:14px 14px 4px 14px; }
+  .msg.listo .txt { border-color:#9fdcbf; background:#f2fbf6; }
+  .msg.preg .txt { border-color:#f3c98b; background:#fffaf2; }
+  .msg .txt a { color:inherit; }
+  .msg .hora { font-size:10.5px; color:var(--mute); margin:2px 4px 0; }
+  .msg.yo .hora { text-align:right; }
+  .opciones { display:flex; gap:6px; flex-wrap:wrap; margin-top:6px; }
+  .opciones button { border:1px solid #f0b866; background:#fff; color:#8a4b00; border-radius:999px; padding:6px 12px; font:600 12.5px/1 "Segoe UI",sans-serif; cursor:pointer; }
+  .opciones button:hover { background:#fff1dd; }
+  .responder { display:flex; gap:8px; align-items:flex-end; }
+  .responder textarea { flex:1; min-height:44px; height:44px; resize:vertical; }
+  .responder .btn-pri { height:44px; padding:0 18px; }
+  #hiloEstado { font-size:12.5px; color:var(--mute); }
   @media (max-width: 900px) {
     body { flex-direction:column; overflow:auto; }
     #escena { height:70vh; flex:none; }
@@ -153,7 +183,7 @@
   <div id="alertas"></div>
   <h2>Equipo</h2>
   <div id="cards"></div>
-  <h2 id="hPedidos" hidden>Pedidos pendientes</h2>
+  <h2 id="hPedidos" hidden>Conversaciones</h2>
   <div id="pedidos"></div>
   <h2>Hoy conviene</h2>
   <ol class="lista" id="hoy"><li class="pie">Sin apertura todavía.</li></ol>
@@ -186,9 +216,18 @@
     </div>
     <label for="pdTexto">Qué tiene que hacer</label>
     <textarea id="pdTexto" placeholder="Ej: arreglá el login que tira error en el celular"></textarea>
-    <label>Así queda el pedido</label>
+    <label id="pdVistaL">Así queda el pedido</label>
     <pre id="pdVista"></pre>
-    <div class="acciones"><button class="btn-sec" id="pdCerrar">Cancelar</button><button class="btn-sec" id="pdGuardar" hidden title="Queda guardado en el piso para hacerlo después, desde cualquier compu">Guardar para después</button><button class="btn-sec" id="pdCopiar">Copiar pedido</button><button class="btn-pri" id="pdHacer" hidden title="Abre una ventana de Claude Code en esta compu, ya trabajando en el pedido">▶ Hacerlo ahora</button></div>
+    <div class="acciones"><button class="btn-sec" id="pdCerrar">Cancelar</button><button class="btn-sec" id="pdCopiar">Copiar pedido</button><button class="btn-sec" id="pdHacer" hidden title="Abre una ventana de Claude Code en esta compu, ya trabajando en el pedido">▶ Abrir en Claude Code</button><button class="btn-pri" id="pdGuardar" hidden>Enviar al equipo ➤</button></div>
+  </div>
+</div>
+<div class="velo" id="veloHilo" hidden>
+  <div class="modal chat" role="dialog" aria-labelledby="hiloTitulo">
+    <h3 id="hiloTitulo">Conversación</h3>
+    <div id="hiloEstado"></div>
+    <div id="hiloMsgs"></div>
+    <div class="responder"><textarea id="hiloTexto" placeholder="Escribile al equipo… (Enter manda, Shift+Enter baja de línea)"></textarea><button class="btn-pri" id="hiloEnviar">Enviar</button></div>
+    <div class="acciones"><button class="btn-sec" id="hiloCopiar" title="Copiar el pedido para pegarlo en Claude Code">Copiar</button><button class="btn-sec" id="hiloHecho" title="Archivar la conversación">Hecho ✓ archivar</button><button class="btn-sec" id="hiloCerrar">Cerrar</button></div>
   </div>
 </div>
 <div class="aviso" id="aviso" hidden></div>
@@ -1138,29 +1177,104 @@ function datoPedido(i) {
   const b = i.body || '', g = k => (b.match(new RegExp('^' + k + ': (.*)$', 'm')) || [])[1] || '';
   return { piso: g('Piso'), agente: g('Agente'), proyecto: g('Proyecto'), texto: b.split('\n---\n').slice(1).join('\n---\n').trim() };
 }
+// ================= Conversaciones con el equipo (cada pedido es un hilo) =================
+const NOM = { thiago: 'Vos', capataz: 'Capataz', dev: 'Dev', disenador: 'Diseño', guardian: 'Guardián', comercial: 'Comercial', finanzas: 'Finanzas' };
+const COLOR = id => (AG.find(a => a.id === id) || { col: '#8a8f98' }).col;
+const etiquetas = i => (i.labels || []).map(l => l.name);
+function estadoHilo(i) {
+  const e = etiquetas(i);
+  if (e.includes('para-thiago')) return ['toca', 'Te toca a vos'];
+  if (e.includes('trabajando')) return ['trab', 'Trabajando…'];
+  if (e.includes('para-equipo')) return ['cola', 'En cola'];
+  return ['', 'Guardado'];
+}
 function pintarPedidos() {
   const box = document.getElementById('pedidos');
   document.getElementById('hPedidos').hidden = !token;
   if (!token) { box.innerHTML = ''; return; }
   const mios = pedidos.filter(i => datoPedido(i).piso === pisoSel);
-  box.innerHTML = mios.length ? mios.map(i => { const d = datoPedido(i);
-    return `<div class="ped"><div class="pt">${esc(i.title)}</div><div class="pm">${esc(d.proyecto || 'sin proyecto')} · ${new Date(i.created_at).toLocaleDateString('es-AR', { day: 'numeric', month: 'short' })}</div>
-      <div class="pa">${puedoHacer() ? `<button class="mini" data-hacer="${i.number}">▶ Hacer</button>` : ''}<button class="mini" data-copiar="${i.number}">Copiar</button><button class="mini ok" data-hecho="${i.number}">Hecho ✓</button></div></div>`; }).join('')
-    : '<div class="pie">Nada pendiente en este piso.</div>';
-  box.querySelectorAll('[data-copiar]').forEach(b => b.onclick = async () => {
-    const i = pedidos.find(x => x.number === +b.dataset.copiar); await copiar(datoPedido(i).texto);
-    avisar('Copiado ✓  Pegalo en una sesión nueva de Claude Code con Ctrl+V.');
-  });
-  box.querySelectorAll('[data-hacer]').forEach(b => b.onclick = async () => {
-    const d = datoPedido(pedidos.find(x => x.number === +b.dataset.hacer));
-    b.disabled = true; await hacerPedido(d.agente, d.proyecto, d.texto); b.disabled = false;
-  });
-  box.querySelectorAll('[data-hecho]').forEach(b => b.onclick = async () => {
-    b.disabled = true;
-    try { await gh(`/repos/${REPO}/issues/${b.dataset.hecho}`, { method: 'PATCH', body: JSON.stringify({ state: 'closed', state_reason: 'completed' }) }); pedidos = pedidos.filter(x => x.number !== +b.dataset.hecho); pintarPedidos(); avisar('Marcado como hecho ✓'); }
-    catch (e) { b.disabled = false; avisar('No se pudo: ' + e.message); }
-  });
+  const meToca = pedidos.filter(i => etiquetas(i).includes('para-thiago'));
+  box.innerHTML = (meToca.length ? `<div class="avisoHilo" data-hilo="${meToca[0].number}">💬 ${meToca.length === 1 ? 'Una conversación te necesita' : meToca.length + ' conversaciones te necesitan'}${meToca.some(i => datoPedido(i).piso !== pisoSel) ? ' (también en otro piso)' : ''}</div>` : '')
+    + (mios.length ? mios.map(i => { const d = datoPedido(i), [c, txt] = estadoHilo(i);
+      return `<div class="ped ${c === 'toca' ? 'toca' : ''}" data-hilo="${i.number}"><div class="pt">${esc(i.title.replace(/^\[[^\]]+\]\s*/, ''))}</div>
+        <div class="pm">para ${esc(NOM[d.agente] || d.agente || 'Capataz')} · ${esc(d.proyecto || 'sin proyecto')} · ${new Date(i.created_at).toLocaleDateString('es-AR', { day: 'numeric', month: 'short' })}<span class="est ${c}">${txt}</span>${i.comments ? ` · 💬 ${i.comments}` : ''}</div></div>`; }).join('')
+    : '<div class="pie">Sin conversaciones en este piso. Tocá «Pedirle algo» en alguien del equipo.</div>');
+  box.querySelectorAll('[data-hilo]').forEach(b => b.onclick = () => abrirHilo(+b.dataset.hilo));
 }
+
+const veloHilo = document.getElementById('veloHilo'), hiloMsgs = document.getElementById('hiloMsgs'), hiloTexto = document.getElementById('hiloTexto');
+let hiloN = 0, hiloIssue = null, hiloFirma = '', hiloT = 0;
+function formatear(s) {
+  return esc(s).replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').replace(/`([^`\n]+)`/g, '<code>$1</code>')
+    .replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
+}
+function burbuja(de, para, texto, fecha, clase = '') {
+  const yo = de === 'thiago';
+  return `<div class="msg ${yo ? 'yo' : ''} ${clase}"><div class="quien">${yo ? '' : `<i style="background:${COLOR(de)}">${(NOM[de] || '?')[0]}</i>`}${esc(NOM[de] || de)}${para && para !== 'thiago' && !yo ? ' → ' + esc(NOM[para] || para) : ''}${yo && para ? ' → ' + esc(NOM[para] || para) : ''}</div>
+    <div class="txt">${formatear(texto)}</div><div class="hora">${new Date(fecha).toLocaleString('es-AR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</div></div>`;
+}
+async function cargarHilo(forzar) {
+  if (!hiloN) return;
+  try {
+    const [i, cs] = await Promise.all([gh(`/repos/${REPO}/issues/${hiloN}`), gh(`/repos/${REPO}/issues/${hiloN}/comments?per_page=100`)]);
+    const firma = i.updated_at + cs.length + etiquetas(i).join();
+    if (!forzar && firma === hiloFirma) return;
+    hiloFirma = firma; hiloIssue = i;
+    const d = datoPedido(i), [, txt] = estadoHilo(i);
+    document.getElementById('hiloTitulo').textContent = i.title.replace(/^\[[^\]]+\]\s*/, '');
+    document.getElementById('hiloEstado').textContent = `Piso ${d.piso} · para ${NOM[d.agente] || 'Capataz'}${d.proyecto ? ' · ' + d.proyecto : ''} · ${i.state === 'closed' ? 'Archivada' : txt}`
+      + (etiquetas(i).includes('para-equipo') ? ' (la Recepción lo toma en menos de 10 min)' : '');
+    let html = burbuja('thiago', d.agente || 'capataz', d.texto, i.created_at), ultimaPreg = null;
+    for (const c of cs) {
+      const m = (c.body || '').match(/<!--oj (\{.*?\})-->/);
+      let meta = { de: 'thiago', para: d.agente || 'capataz', tipo: 'msg' };
+      try { if (m) meta = JSON.parse(m[1]); } catch {}
+      const cuerpo = (c.body || '').replace(/<!--oj \{.*?\}-->/, '').trim().replace(/^\*\*[^*\n]+\*\*\n+/, '');
+      html += burbuja(meta.de, meta.para, cuerpo, c.created_at, meta.tipo === 'listo' ? 'listo' : meta.tipo === 'pregunta' ? 'preg' : '');
+      ultimaPreg = meta.tipo === 'pregunta' ? meta : meta.de === 'thiago' ? null : ultimaPreg;
+    }
+    if (ultimaPreg && ultimaPreg.opciones?.length && etiquetas(i).includes('para-thiago'))
+      html += `<div class="opciones">${ultimaPreg.opciones.map(o => `<button data-op="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
+    hiloMsgs.innerHTML = html;
+    hiloMsgs.querySelectorAll('[data-op]').forEach(b => b.onclick = () => responder(b.dataset.op, ultimaPreg.de));
+    hiloMsgs.scrollTop = hiloMsgs.scrollHeight;
+    document.getElementById('hiloHecho').hidden = i.state === 'closed';
+  } catch (e) { avisar('No se pudo cargar la conversación: ' + e.message); }
+}
+function abrirHilo(n) {
+  hiloN = n; hiloFirma = ''; hiloMsgs.innerHTML = '<div class="pie">Cargando…</div>'; hiloTexto.value = '';
+  document.getElementById('hiloCopiar').hidden = !pedidos.length && !ES_LOCAL;
+  veloHilo.hidden = false; cargarHilo(true);
+  clearInterval(hiloT); hiloT = setInterval(() => { if (!document.hidden) cargarHilo(); }, 10000);
+}
+function cerrarHilo() { veloHilo.hidden = true; hiloN = 0; clearInterval(hiloT); }
+async function responder(texto, para) {
+  texto = (texto || '').trim();
+  if (!texto || !hiloIssue) return;
+  const d = datoPedido(hiloIssue);
+  para = para || d.agente || 'capataz';
+  const b = document.getElementById('hiloEnviar'); b.disabled = true;
+  try {
+    await gh(`/repos/${REPO}/issues/${hiloN}/comments`, { method: 'POST', body: JSON.stringify({ body: `<!--oj ${JSON.stringify({ de: 'thiago', para, tipo: 'msg' })}-->\n**Thiago → ${NOM[para] || para}**\n\n${texto}` }) });
+    if (hiloIssue.state === 'closed') await gh(`/repos/${REPO}/issues/${hiloN}`, { method: 'PATCH', body: JSON.stringify({ state: 'open' }) });
+    await gh(`/repos/${REPO}/issues/${hiloN}/labels`, { method: 'PUT', body: JSON.stringify({ labels: ['pedido', 'para-equipo'] }) });
+    hiloTexto.value = ''; await cargarHilo(true); actualizar(true);
+  } catch (e) { avisar('No se pudo mandar: ' + e.message); }
+  b.disabled = false;
+}
+document.getElementById('hiloEnviar').onclick = () => responder(hiloTexto.value);
+hiloTexto.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); responder(hiloTexto.value); } });
+document.getElementById('hiloCerrar').onclick = cerrarHilo;
+veloHilo.onclick = e => { if (e.target === veloHilo) cerrarHilo(); };
+addEventListener('keydown', e => { if (e.key === 'Escape' && !veloHilo.hidden) cerrarHilo(); });
+document.getElementById('hiloCopiar').onclick = async () => { if (hiloIssue) { await copiar(datoPedido(hiloIssue).texto); avisar('Copiado ✓  Pegalo en Claude Code con Ctrl+V.'); } };
+document.getElementById('hiloHecho').onclick = async () => {
+  try {
+    await gh(`/repos/${REPO}/issues/${hiloN}`, { method: 'PATCH', body: JSON.stringify({ state: 'closed', state_reason: 'completed' }) });
+    await gh(`/repos/${REPO}/issues/${hiloN}/labels`, { method: 'PUT', body: JSON.stringify({ labels: ['pedido'] }) });
+    pedidos = pedidos.filter(x => x.number !== hiloN); cerrarHilo(); pintarPedidos(); avisar('Archivada ✓');
+  } catch (e) { avisar('No se pudo: ' + e.message); }
+};
 
 // ================= Pedidos: armar el texto para pegar en Claude Code =================
 const velo = document.getElementById('velo'), pdAgente = document.getElementById('pdAgente'), pdProyecto = document.getElementById('pdProyecto');
@@ -1190,13 +1304,15 @@ function armarPedido() {
 function refrescarVista() { pdVista.textContent = armarPedido(); document.getElementById('pdTitulo').textContent = pdAgente.value === 'thiago' ? 'Pedido para vos (con Claude)' : 'Pedido para ' + P[pdAgente.value].nom; }
 function abrirPedido(ag, texto = '', proyecto) {
   pdProyecto.innerHTML = '<option value="">Ninguno en particular</option>' + (datos.proyectos || []).map(p => `<option>${esc(p.nombre)}</option>`).join('');
-  pdAgente.value = ag; pdTexto.value = texto; pdProyecto.value = proyecto ?? adivinarProyecto(texto);
-  document.getElementById('pdGuardar').hidden = !token || !pisoSel;
-  const hago = puedoHacer();
-  document.getElementById('pdHacer').hidden = !hago;
-  document.getElementById('pdCopiar').className = hago ? 'btn-sec' : 'btn-pri';
-  document.getElementById('pdSub').textContent = hago
-    ? 'Con «Hacerlo ahora» se abre una ventana de Claude Code en esta compu, ya trabajando en el pedido (los permisos los aprobás ahí). También lo podés copiar o guardar para después.'
+  pdAgente.value = ag; pdTexto.value = texto; pdProyecto.value = proyecto ?? adivinarProyecto(texto); delete pdProyecto.dataset.manual;
+  const chat = !!token && !!pisoSel, hago = puedoHacer();
+  document.getElementById('pdGuardar').hidden = !chat;
+  document.getElementById('pdHacer').hidden = !hago || chat;
+  document.getElementById('pdCopiar').className = chat || hago ? 'btn-sec' : 'btn-pri';
+  pdVista.hidden = document.getElementById('pdVistaL').hidden = chat;
+  document.getElementById('pdSub').textContent = chat
+    ? `Le llega al equipo del piso «${pisoSel}». La Recepción lo toma en menos de 10 minutos, se lo pasan entre ellos y te contestan en «Conversaciones».`
+    : hago ? 'Con «Abrir en Claude Code» se abre una ventana ya trabajando en el pedido. También lo podés copiar.'
     : 'Se arma el pedido completo y se copia. Abrí una sesión nueva de Claude Code en esa compu y pegalo con Ctrl+V.';
   refrescarVista(); velo.hidden = false; pdTexto.focus();
 }
@@ -1206,7 +1322,10 @@ function pedirTarea(linea) {
   if (m && QUIEN[m[1].trim().toLowerCase()]) { ag = QUIEN[m[1].trim().toLowerCase()]; txt = txt.slice(0, m.index).trim(); }
   abrirPedido(ag, txt);
 }
-[pdAgente, pdProyecto].forEach(e => e.onchange = refrescarVista); pdTexto.oninput = refrescarVista;
+pdAgente.onchange = refrescarVista;
+pdProyecto.onchange = () => { pdProyecto.dataset.manual = '1'; refrescarVista(); };
+// mientras escribís, adivina el proyecto (hasta que lo elijas a mano)
+pdTexto.oninput = () => { if (!pdProyecto.dataset.manual) { const g = adivinarProyecto(pdTexto.value); if (g) pdProyecto.value = g; } refrescarVista(); };
 const cerrarPedido = () => { velo.hidden = true; };
 document.getElementById('pdCerrar').onclick = cerrarPedido;
 velo.onclick = e => { if (e.target === velo) cerrarPedido(); };
@@ -1220,12 +1339,13 @@ async function copiar(txt) {
 document.getElementById('pdGuardar').onclick = async () => {
   const ag = pdAgente.value, txt = pdTexto.value.trim();
   if (!txt) { pdTexto.focus(); return; }
-  const quien = ag === 'thiago' ? 'Yo' : P[ag].nom;
+  const para = ag === 'thiago' ? 'capataz' : ag, b = document.getElementById('pdGuardar'); b.disabled = true;
   try {
-    await gh(`/repos/${REPO}/issues`, { method: 'POST', body: JSON.stringify({ title: `[${quien}] ${txt.slice(0, 90)}`, labels: ['pedido'],
-      body: `Piso: ${pisoSel}\nAgente: ${ag}\nProyecto: ${pdProyecto.value}\n\n---\n${armarPedido()}` }) });
-    cerrarPedido(); avisar(`Guardado en pendientes de «${pisoSel}» ✓`); actualizar(true);
-  } catch (e) { avisar('No se pudo guardar: ' + e.message); }
+    const i = await gh(`/repos/${REPO}/issues`, { method: 'POST', body: JSON.stringify({ title: `[${P[para].nom}] ${txt.replace(/\s+/g, ' ').slice(0, 90)}`, labels: ['pedido', 'para-equipo'],
+      body: `Piso: ${pisoSel}\nAgente: ${para}\nProyecto: ${pdProyecto.value}\n\n---\n${txt}` }) });
+    cerrarPedido(); avisar(`Enviado a ${P[para].nom} ✓  Te contestan en «Conversaciones».`); await actualizar(true); abrirHilo(i.number);
+  } catch (e) { avisar('No se pudo enviar: ' + e.message); }
+  b.disabled = false;
 };
 // Lanzar el pedido: solo en la compu donde está abierta la página y mirando su propio piso
 // (las carpetas de los proyectos son las de esta compu).
