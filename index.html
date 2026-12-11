@@ -134,6 +134,15 @@
   .msg.yo .txt { background:var(--acc); border-color:var(--acc); color:#fff; border-radius:14px 14px 4px 14px; }
   .msg.listo .txt { border-color:#9fdcbf; background:#f2fbf6; }
   .msg.preg .txt { border-color:#f3c98b; background:#fffaf2; }
+  .msg.yo.corr .txt { background:#fff; color:var(--ink); border:1px dashed #b8a1e8; }
+  .msg .nota { font-size:11px; color:#6a4fb0; margin:2px 4px 0; text-align:right; }
+  #corrBox { background:#f6f2ff; border:1px solid #ddd0fb; border-radius:12px; padding:10px; margin-top:8px; display:grid; gap:8px; }
+  #corrBox[hidden] { display:none; }
+  #corrBox p { margin:0; font-size:12.5px; color:#4b3f6b; }
+  #corrBox textarea { min-height:64px; }
+  #corrBox .fila { display:flex; gap:8px; flex-wrap:wrap; }
+  #corrBox select { flex:1; min-width:140px; height:44px; }
+  #corrBox button { height:44px; }
   .msg .txt a { color:inherit; }
   .msg .hora { font-size:10.5px; color:var(--mute); margin:2px 4px 0; }
   .msg.yo .hora { text-align:right; }
@@ -251,7 +260,12 @@
     <div id="hiloMsgs"></div>
     <div class="responder"><label class="btnFoto" title="Adjuntar fotos (también podés pegarlas con Ctrl+V)">Foto<input type="file" accept="image/*" multiple hidden id="hiloFotos"></label><textarea id="hiloTexto" placeholder="Escribile al equipo… (Enter manda, Shift+Enter baja de línea)"></textarea><button class="btn-pri" id="hiloEnviar">Enviar</button></div>
     <div class="thumbs" id="hiloThumbs"></div>
-    <div class="acciones"><button class="btn-sec" id="hiloCopiar" title="Copiar el pedido para pegarlo en Claude Code">Copiar</button><button class="btn-sec" id="hiloHecho" title="Archivar la conversación">Hecho ✓ archivar</button><button class="btn-sec" id="hiloCerrar">Cerrar</button></div>
+    <div id="corrBox" hidden>
+      <p>Lo que escribas acá queda en los aprendizajes del empleado y lo va a tener en cuenta la próxima vez.</p>
+      <textarea id="corrTexto" placeholder="Ej: los reportes, más cortos y sin palabras técnicas"></textarea>
+      <div class="fila"><select id="corrQuien" aria-label="Para quién es la corrección"></select><button class="btn-sec" id="corrCancelar">Cancelar</button><button class="btn-pri" id="corrGuardar">Guardar corrección</button></div>
+    </div>
+    <div class="acciones"><button class="btn-sec" id="hiloCorregir" title="Corregir cómo trabajó un empleado (queda en sus aprendizajes)">Corregir</button><button class="btn-sec" id="hiloCopiar" title="Copiar el pedido para pegarlo en Claude Code">Copiar</button><button class="btn-sec" id="hiloHecho" title="Archivar la conversación">Hecho ✓ archivar</button><button class="btn-sec" id="hiloCerrar">Cerrar</button></div>
   </div>
 </div>
 <div class="aviso" id="aviso" hidden></div>
@@ -623,9 +637,9 @@ planta(19.8, 6.2, .8);
 // --- Espacio abierto
 const DESK = {
   dev: { x: 3.8, z: 12, tipo: 'code' }, disenador: { x: 9.5, z: 12, tipo: 'design' }, capataz: { x: 15.2, z: 12, tipo: 'tasks' },
-  comercial: { x: 3.8, z: 17, tipo: 'sales' }, finanzas: { x: 9.5, z: 17, tipo: 'chart' },
+  comercial: { x: 3.8, z: 17, tipo: 'sales' }, finanzas: { x: 9.5, z: 17, tipo: 'chart' }, busqueda: { x: 15.2, z: 17, tipo: 'tasks' },
 };
-const COLOR_SILLA = { dev: '#2f3f6b', disenador: '#7a2f52', comercial: '#2c5a59', finanzas: '#384a6b', capataz: '#7a4a24' };
+const COLOR_SILLA = { dev: '#2f3f6b', disenador: '#7a2f52', comercial: '#2c5a59', finanzas: '#384a6b', capataz: '#7a4a24', busqueda: '#5a3d7a' };
 for (const [id, d] of Object.entries(DESK)) {
   escritorio(d.x, d.z);
   const s = pantalla(d.tipo, id); monitor(d.x, d.z, s);
@@ -634,7 +648,7 @@ for (const [id, d] of Object.entries(DESK)) {
   if (id === 'disenador') mundo.add(caja(.3, .015, .22, '#e5e7eb', d.x + .45, .775, d.z + .1, {}, .005));
   if (id === 'finanzas' || id === 'comercial') taza(d.x - .6, .77, d.z + .15, id === 'finanzas' ? '#e0a100' : '#0ea5a4');
 }
-planta(.7, 9.6, 1, true); planta(18.9, 19.4, 1.1, true, '#c9826b'); planta(6.65, 14.5, .75); planta(12.35, 14.5, .75); planta(15.2, 17, 1.2, true, '#c9826b'); alfombra(15.2, 17, 2.2, 2.2, '#cfc6b6');
+planta(.7, 9.6, 1, true); planta(18.9, 19.4, 1.1, true, '#c9826b'); planta(6.65, 14.5, .75); planta(12.35, 14.5, .75); planta(18.1, 17.6, 1, true, '#c9826b');
 grupo(.55, 8.0, 0, caja(.42, 1.0, .42, '#e5e7eb', 0, .5, 0, {}, .05), cil(.16, .16, .42, '#93c5fd', 0, 1.22, 0, { transparent: true, opacity: .75, roughness: .1 }));
 bloquear(.15, 7.7, .85, 8.3);
 const logoTex = texCanvas(1024, 300, (g, w, h) => {
@@ -722,6 +736,7 @@ const AG = [
   { id: 'disenador', nom: 'Diseño', rol: 'UX/UI', ropa: '#e0528f', pant: '#efe9df', piel: '#f5d2b8', pelo: '#7a4a26', acc: 'boina', pelo2: 'largo', col: '#e0528f' },
   { id: 'guardian', nom: 'Guardián', rol: 'seguridad y QA', ropa: '#2f7a58', pant: '#263238', piel: '#d9a27a', pelo: '#3b2a1e', acc: 'gorra', col: '#2f7a58' },
   { id: 'comercial', nom: 'Comercial', rol: 'ventas', ropa: '#f4f2ee', pant: '#2c3e66', piel: '#eabf9b', pelo: '#111111', acc: 'auricular', corbata: '#0ea5a4', pelo2: 'rodete', col: '#0ea5a4' },
+  { id: 'busqueda', nom: 'Búsqueda', rol: 'busca trabajo', ropa: '#8b5cf6', pant: '#2a2f3a', piel: '#e3b48f', pelo: '#3a2618', acc: 'anteojos', col: '#7c3aed' },
   { id: 'finanzas', nom: 'Finanzas', rol: 'mercado', ropa: '#9cc0ea', pant: '#30384a', piel: '#c48a62', pelo: '#5c3b23', acc: 'anteojos', corbata: '#1e3a8a', col: '#5b5bd6' },
 ];
 
@@ -898,7 +913,7 @@ document.getElementById('tkGuardar').onclick = async () => {
 const DEMO = {
   capataz: ['Corriendo estado.py', 'Leyendo 14 repos', 'Escribiendo el diario'], dev: ['Edit: Vacaciones.jsx', 'npm run build', 'git push origin dev'],
   disenador: ['Probando en 375 px', 'Ajustando tipografía', 'Screenshot en tablet'], guardian: ['gitleaks: 0 hallazgos', 'Recorriendo el login', 'npm audit'],
-  comercial: ['Buscando productoras en CABA', 'Borrador de presupuesto', 'Leyendo licitaciones'], finanzas: ['Dólar MEP', 'Noticias del BCRA', 'Armando el resumen'],
+  comercial: ['Buscando productoras en CABA', 'Borrador de presupuesto', 'Leyendo licitaciones'], finanzas: ['Dólar MEP', 'Noticias del BCRA', 'Armando el resumen'], busqueda: ['Leyendo avisos en LinkedIn', 'Filtrando por sueldo', 'Escribiendo una carta'],
   thiago: ['Revisando el brief', 'Probando la app', 'Mirando el diario'],
 };
 let demoT = 0;
@@ -1202,12 +1217,12 @@ function datoPedido(i) {
   return { piso: g('Piso'), agente: g('Agente'), proyecto: g('Proyecto'), propuesta: !!g('Propuesta'), adjuntos: g('Adjuntos').split(',').map(s => s.trim()).filter(Boolean), texto: b.split('\n---\n').slice(1).join('\n---\n').trim() };
 }
 // ================= Conversaciones con el equipo (cada pedido es un hilo) =================
-const NOM = { thiago: 'Vos', capataz: 'Capataz', dev: 'Dev', disenador: 'Diseño', guardian: 'Guardián', comercial: 'Comercial', finanzas: 'Finanzas' };
+const NOM = { thiago: 'Vos', capataz: 'Capataz', dev: 'Dev', disenador: 'Diseño', guardian: 'Guardián', comercial: 'Comercial', finanzas: 'Finanzas', busqueda: 'Búsqueda' };
 const COLOR = id => (AG.find(a => a.id === id) || { col: '#8a8f98' }).col;
 const etiquetas = i => (i.labels || []).map(l => l.name);
 function estadoHilo(i) {
   const e = etiquetas(i);
-  if (e.includes('para-thiago')) return ['toca', datoPedido(i).propuesta && (i.comments || 0) <= 1 ? 'Propuesta de Capataz' : 'Te toca a vos'];
+  if (e.includes('para-thiago')) return ['toca', datoPedido(i).propuesta && (i.comments || 0) <= 1 ? (datoPedido(i).agente === 'busqueda' ? 'Oferta de trabajo' : 'Propuesta de Capataz') : 'Te toca a vos'];
   if (e.includes('trabajando')) return ['trab', 'Trabajando…'];
   if (e.includes('para-equipo')) return ['cola', 'En cola'];
   return ['', 'Guardado'];
@@ -1292,26 +1307,33 @@ async function cargarHilo(forzar) {
     document.getElementById('hiloTitulo').textContent = i.title.replace(/^\[[^\]]+\]\s*/, '');
     document.getElementById('hiloEstado').textContent = `Piso ${d.piso} · para ${NOM[d.agente] || 'Capataz'}${d.proyecto ? ' · ' + d.proyecto : ''} · ${i.state === 'closed' ? 'Archivada' : txt}`
       + (etiquetas(i).includes('para-equipo') ? ' (la Recepción lo toma en menos de 10 min)' : '');
-    let html = burbuja('thiago', d.agente || 'capataz', d.texto, i.created_at, '', d.adjuntos), ultimaPreg = null;
+    let html = burbuja('thiago', d.agente || 'capataz', d.texto, i.created_at, '', d.adjuntos), ultimaPreg = null, ultimoEmp = null;
     for (const c of cs) {
       const m = (c.body || '').match(/<!--oj (\{.*?\})-->/);
       let meta = { de: 'thiago', para: d.agente || 'capataz', tipo: 'msg' };
       try { if (m) meta = JSON.parse(m[1]); } catch {}
       const cuerpo = (c.body || '').replace(/<!--oj \{.*?\}-->/, '').trim().replace(/^\*\*[^*\n]+\*\*\n+/, '');
+      if (meta.tipo === 'correccion') {
+        html += burbuja('thiago', meta.para, cuerpo, c.created_at, 'corr').replace(/<\/div>$/,
+          `<div class="nota">Corrección para ${esc(NOM[meta.para] || meta.para)} · ${meta.guardada ? 'guardada en sus aprendizajes ✓' : 'se guarda en menos de 10 min'}</div></div>`);
+        continue;
+      }
       html += burbuja(meta.de, meta.para, cuerpo.replace(/\n*📎 [^\n]*$/, ''), c.created_at, meta.tipo === 'listo' ? 'listo' : meta.tipo === 'pregunta' ? 'preg' : '', meta.adjuntos);
       ultimaPreg = meta.tipo === 'pregunta' ? meta : meta.de === 'thiago' ? null : ultimaPreg;
+      if (meta.de !== 'thiago' && CORR.includes(meta.de)) ultimoEmp = meta.de;
     }
     if (ultimaPreg && ultimaPreg.opciones?.length && etiquetas(i).includes('para-thiago'))
       html += `<div class="opciones">${ultimaPreg.opciones.map(o => `<button data-op="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
     hiloMsgs.innerHTML = html; cargarFotos(hiloMsgs);
     hiloMsgs.querySelectorAll('[data-op]').forEach(b => b.onclick = () =>
-      d.propuesta && /^no\b/i.test(b.dataset.op) ? descartar(b.dataset.op) : responder(b.dataset.op, d.propuesta ? 'capataz' : ultimaPreg.de));
+      d.propuesta && /^(no\b|descart)/i.test(b.dataset.op) ? descartar(b.dataset.op) : responder(b.dataset.op, d.propuesta ? 'capataz' : ultimaPreg.de));
     hiloMsgs.scrollTop = hiloMsgs.scrollHeight;
+    hiloEmp = ultimoEmp || (CORR.includes(d.agente) ? d.agente : 'dev');
     document.getElementById('hiloHecho').hidden = i.state === 'closed';
   } catch (e) { avisar('No se pudo cargar la conversación: ' + e.message); }
 }
 function abrirHilo(n) {
-  hiloN = n; hiloFirma = ''; hiloMsgs.innerHTML = '<div class="pie">Cargando…</div>'; hiloTexto.value = '';
+  hiloN = n; hiloFirma = ''; cerrarCorr(); hiloMsgs.innerHTML = '<div class="pie">Cargando…</div>'; hiloTexto.value = '';
   document.getElementById('hiloCopiar').hidden = !pedidos.length && !ES_LOCAL;
   veloHilo.hidden = false; cargarHilo(true);
   clearInterval(hiloT); hiloT = setInterval(() => { if (!document.hidden) cargarHilo(); }, 10000);
@@ -1373,6 +1395,30 @@ document.getElementById('hiloCerrar').onclick = cerrarHilo;
 veloHilo.onclick = e => { if (e.target === veloHilo) cerrarHilo(); };
 addEventListener('keydown', e => { if (e.key === 'Escape' && !veloHilo.hidden) cerrarHilo(); });
 document.getElementById('hiloCopiar').onclick = async () => { if (hiloIssue) { await copiar(datoPedido(hiloIssue).texto); avisar('Copiado ✓  Pegalo en Claude Code con Ctrl+V.'); } };
+// ================= Corregir: Thiago le enseña algo a un empleado =================
+// La corrección va al hilo como mensaje «correccion» (sin mover el pedido de lugar). La Recepción de ese piso
+// la pasa al aprendizajes.md del empleado y la marca «guardada». Así funciona igual desde el celular.
+const CORR = ['dev', 'disenador', 'guardian', 'comercial', 'finanzas', 'busqueda', 'capataz'], corrBox = document.getElementById('corrBox');
+const corrTexto = document.getElementById('corrTexto'), corrQuien = document.getElementById('corrQuien');
+let hiloEmp = 'dev';
+corrQuien.innerHTML = CORR.map(q => `<option value="${q}">${NOM[q]}</option>`).join('');
+function cerrarCorr() { corrBox.hidden = true; corrTexto.value = ''; }
+document.getElementById('hiloCorregir').onclick = () => {
+  if (!corrBox.hidden) return cerrarCorr();
+  corrQuien.value = hiloEmp; corrBox.hidden = false; corrTexto.focus();
+};
+document.getElementById('corrCancelar').onclick = cerrarCorr;
+document.getElementById('corrGuardar').onclick = async () => {
+  const texto = corrTexto.value.trim(), para = corrQuien.value, b = document.getElementById('corrGuardar');
+  if (!texto) { corrTexto.focus(); return; }
+  if (!hiloN || !token) { avisar('Conectate con el token (☁) para guardar correcciones.'); return; }
+  b.disabled = true;
+  try {
+    await gh(`/repos/${REPO}/issues/${hiloN}/comments`, { method: 'POST', body: JSON.stringify({ body: `<!--oj ${JSON.stringify({ de: 'thiago', para, tipo: 'correccion' })}-->\n**Thiago → ${NOM[para]} (corrección)**\n\n${texto}` }) });
+    cerrarCorr(); avisar(`Corrección para ${NOM[para]} ✓  Queda en sus aprendizajes en menos de 10 min.`); await cargarHilo(true);
+  } catch (e) { avisar('No se pudo guardar: ' + e.message); }
+  b.disabled = false;
+};
 document.getElementById('hiloHecho').onclick = async () => {
   try {
     await gh(`/repos/${REPO}/issues/${hiloN}`, { method: 'PATCH', body: JSON.stringify({ state: 'closed', state_reason: 'completed' }) });
@@ -1384,7 +1430,7 @@ document.getElementById('hiloHecho').onclick = async () => {
 // ================= Pedidos: armar el texto para pegar en Claude Code =================
 const velo = document.getElementById('velo'), pdAgente = document.getElementById('pdAgente'), pdProyecto = document.getElementById('pdProyecto');
 const pdTexto = document.getElementById('pdTexto'), pdVista = document.getElementById('pdVista');
-const QUIEN = { dev: 'dev', 'diseño': 'disenador', disenador: 'disenador', 'guardián': 'guardian', guardian: 'guardian', thiago: 'thiago', capataz: 'capataz', comercial: 'comercial', finanzas: 'finanzas' };
+const QUIEN = { dev: 'dev', 'diseño': 'disenador', disenador: 'disenador', 'guardián': 'guardian', guardian: 'guardian', thiago: 'thiago', capataz: 'capataz', comercial: 'comercial', finanzas: 'finanzas', 'búsqueda': 'busqueda', busqueda: 'busqueda' };
 pdAgente.innerHTML = AG.map(a => `<option value="${a.id}">${a.id === 'thiago' ? 'Yo, con Claude' : a.nom + ' · ' + a.rol}</option>`).join('');
 function adivinarProyecto(texto) {
   const t = texto.toLowerCase(), ps = datos.proyectos || [];
@@ -1403,6 +1449,7 @@ function armarPedido() {
   else if (ag === 'thiago') L.push('Ayudame con esto (lo decido yo: primero mostrame la situación y las opciones numeradas, y no cambies nada sin que te lo confirme):', txt);
   else if (ag === 'capataz') L.push(`Actuá como el Capataz de mi oficina virtual. Corré: python -I "${dir}\\capataz\\estado.py" --modo apertura`, 'Con ese informe:', txt, '', 'Solo leé y reportá: no modifiques ningún repo.');
   else if (ag === 'comercial') L.push(`Actuá como el agente Comercial de mi oficina virtual. Leé "${dir}\\comercial\\perfil.md" y "${dir}\\comercial\\seguimiento.md" y:`, txt, '', 'Solo datos públicos de empresas. No mandes ningún mensaje: dejame borradores para que los revise.');
+  else if (ag === 'busqueda') L.push(`Usá el subagente "busqueda" para esto (lee ${dir}\\busqueda\\perfil.md):`, txt, '', 'Nunca envíes una postulación ni escribas a nadie: el Enviar final lo toco yo.');
   else if (ag === 'finanzas') L.push(`Actuá como el agente Finanzas de mi oficina virtual. Corré: python -I "${dir}\\finanzas\\mercado.py"`, 'Con esos datos:', txt, '', 'Es solo información: no me recomiendes comprar ni vender nada.');
   return L.join('\n');
 }
