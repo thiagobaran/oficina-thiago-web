@@ -736,7 +736,7 @@ const AG = [
   { id: 'disenador', nom: 'Diseño', rol: 'UX/UI', ropa: '#e0528f', pant: '#efe9df', piel: '#f5d2b8', pelo: '#7a4a26', acc: 'boina', pelo2: 'largo', col: '#e0528f' },
   { id: 'guardian', nom: 'Guardián', rol: 'seguridad y QA', ropa: '#2f7a58', pant: '#263238', piel: '#d9a27a', pelo: '#3b2a1e', acc: 'gorra', col: '#2f7a58' },
   { id: 'comercial', nom: 'Comercial', rol: 'ventas', ropa: '#f4f2ee', pant: '#2c3e66', piel: '#eabf9b', pelo: '#111111', acc: 'auricular', corbata: '#0ea5a4', pelo2: 'rodete', col: '#0ea5a4' },
-  { id: 'busqueda', nom: 'Búsqueda', rol: 'busca trabajo', ropa: '#8b5cf6', pant: '#2a2f3a', piel: '#e3b48f', pelo: '#3a2618', acc: 'anteojos', col: '#7c3aed' },
+  { id: 'busqueda', nom: 'Búsqueda', rol: 'oportunidades', ropa: '#8b5cf6', pant: '#2a2f3a', piel: '#e3b48f', pelo: '#3a2618', acc: 'anteojos', col: '#7c3aed' },
   { id: 'finanzas', nom: 'Finanzas', rol: 'mercado', ropa: '#9cc0ea', pant: '#30384a', piel: '#c48a62', pelo: '#5c3b23', acc: 'anteojos', corbata: '#1e3a8a', col: '#5b5bd6' },
 ];
 
@@ -913,7 +913,7 @@ document.getElementById('tkGuardar').onclick = async () => {
 const DEMO = {
   capataz: ['Corriendo estado.py', 'Leyendo 14 repos', 'Escribiendo el diario'], dev: ['Edit: Vacaciones.jsx', 'npm run build', 'git push origin dev'],
   disenador: ['Probando en 375 px', 'Ajustando tipografía', 'Screenshot en tablet'], guardian: ['gitleaks: 0 hallazgos', 'Recorriendo el login', 'npm audit'],
-  comercial: ['Buscando productoras en CABA', 'Borrador de presupuesto', 'Leyendo licitaciones'], finanzas: ['Dólar MEP', 'Noticias del BCRA', 'Armando el resumen'], busqueda: ['Leyendo avisos en LinkedIn', 'Filtrando por sueldo', 'Escribiendo una carta'],
+  comercial: ['Buscando productoras en CABA', 'Borrador de presupuesto', 'Leyendo licitaciones'], finanzas: ['Dólar MEP', 'Noticias del BCRA', 'Armando el resumen'], busqueda: ['Buscando proyectos', 'Leyendo LinkedIn', 'Armando una propuesta'],
   thiago: ['Revisando el brief', 'Probando la app', 'Mirando el diario'],
 };
 let demoT = 0;
@@ -1222,7 +1222,7 @@ const COLOR = id => (AG.find(a => a.id === id) || { col: '#8a8f98' }).col;
 const etiquetas = i => (i.labels || []).map(l => l.name);
 function estadoHilo(i) {
   const e = etiquetas(i);
-  if (e.includes('para-thiago')) return ['toca', datoPedido(i).propuesta && (i.comments || 0) <= 1 ? (datoPedido(i).agente === 'busqueda' ? 'Oferta de trabajo' : 'Propuesta de Capataz') : 'Te toca a vos'];
+  if (e.includes('para-thiago')) return ['toca', datoPedido(i).propuesta && (i.comments || 0) <= 1 ? (datoPedido(i).agente === 'busqueda' ? 'Oportunidad' : 'Propuesta de Capataz') : 'Te toca a vos'];
   if (e.includes('trabajando')) return ['trab', 'Trabajando…'];
   if (e.includes('para-equipo')) return ['cola', 'En cola'];
   return ['', 'Guardado'];
