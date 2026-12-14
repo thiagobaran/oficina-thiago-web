@@ -1326,7 +1326,7 @@ async function cargarHilo(forzar) {
       html += `<div class="opciones">${ultimaPreg.opciones.map(o => `<button data-op="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
     hiloMsgs.innerHTML = html; cargarFotos(hiloMsgs);
     hiloMsgs.querySelectorAll('[data-op]').forEach(b => b.onclick = () =>
-      d.propuesta && /^(no\b|descart)/i.test(b.dataset.op) ? descartar(b.dataset.op) : responder(b.dataset.op, d.propuesta ? 'capataz' : ultimaPreg.de));
+      d.propuesta && /^(no\b|descart)/i.test(b.dataset.op) ? pedirMotivo(b.dataset.op, d.agente === 'busqueda' ? 'busqueda' : 'capataz', b.parentNode) : responder(b.dataset.op, d.propuesta ? 'capataz' : ultimaPreg.de));
     hiloMsgs.scrollTop = hiloMsgs.scrollHeight;
     hiloEmp = ultimoEmp || (CORR.includes(d.agente) ? d.agente : 'dev');
     document.getElementById('hiloHecho').hidden = i.state === 'closed';
@@ -1339,9 +1339,23 @@ function abrirHilo(n) {
   clearInterval(hiloT); hiloT = setInterval(() => { if (!document.hidden) cargarHilo(); }, 10000);
 }
 function cerrarHilo() { veloHilo.hidden = true; hiloN = 0; clearInterval(hiloT); if (location.hash.startsWith('#hilo=')) history.replaceState(null, '', location.pathname); }
-async function descartar(texto) {   // una propuesta de Capataz que no querés: se archiva sin pasar por el equipo
+// Al descartar una propuesta, un toque más dice por qué: así Búsqueda y Capataz aprenden qué no traerte
+const MOTIVOS = {
+  busqueda: ['Paga poco', 'No es mi rubro', 'No es lo que hago', 'Presencial o muy lejos', 'Demasiada competencia', 'Empresa que no me cierra'],
+  capataz: ['No hace falta', 'Ahora no', 'Lo hago yo', 'Está mal planteada'],
+};
+function pedirMotivo(texto, quien, caja) {
+  const ops = MOTIVOS[quien] || MOTIVOS.capataz;
+  caja.innerHTML = `<div class="pie" style="width:100%;margin:0 0 4px">¿Por qué? (así no te trae más de esto)</div>`
+    + ops.map(m => `<button data-mot="${esc(m)}">${esc(m)}</button>`).join('') + `<button data-mot="">Sin motivo</button>`;
+  caja.querySelectorAll('[data-mot]').forEach(b => b.onclick = () => descartar(texto, quien, b.dataset.mot, hiloTexto.value.trim()));
+}
+async function descartar(texto, quien = 'capataz', motivo = '', detalle = '') {   // una propuesta que no querés: se archiva sin pasar por el equipo
   try {
-    await gh(`/repos/${REPO}/issues/${hiloN}/comments`, { method: 'POST', body: JSON.stringify({ body: `<!--oj ${JSON.stringify({ de: 'thiago', para: 'capataz', tipo: 'msg' })}-->\n**Thiago → Capataz**\n\n${texto}` }) });
+    const meta = { de: 'thiago', para: quien, tipo: 'descarte', motivo: [motivo, detalle].filter(Boolean).join(' · ') };
+    const linea = meta.motivo ? `${texto} — motivo: ${meta.motivo}` : texto;
+    await gh(`/repos/${REPO}/issues/${hiloN}/comments`, { method: 'POST', body: JSON.stringify({ body: `<!--oj ${JSON.stringify(meta)}-->\n**Thiago → ${NOM[quien] || 'Capataz'}**\n\n${linea}` }) });
+    hiloTexto.value = '';
     await gh(`/repos/${REPO}/issues/${hiloN}/labels`, { method: 'PUT', body: JSON.stringify({ labels: ['pedido'] }) });
     await gh(`/repos/${REPO}/issues/${hiloN}`, { method: 'PATCH', body: JSON.stringify({ state: 'closed', state_reason: 'not_planned' }) });
     pedidos = pedidos.filter(x => x.number !== hiloN); cerrarHilo(); pintarPedidos(); avisar('Propuesta descartada');
