@@ -178,6 +178,7 @@
     aside { width:100%; height:auto; border-left:0; border-top:1px solid var(--line); }
     .botones button { padding:7px 9px; }
   }
+.pd-falta{margin-top:10px;padding:10px 12px;border-radius:10px;background:#fff1dd;color:#7a4300;font-size:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}.pd-falta .btn-pri{padding:6px 14px}
 </style>
 <script type="importmap">
 { "imports": {
@@ -849,7 +850,7 @@ let pisoLocal = '', pisos = {}, pisoSel = localStorage.getItem('oj_piso') || '',
 async function gh(ruta, opts = {}) {
   const r = await fetch('https://api.github.com' + ruta, { cache: 'no-cache', ...opts,
     headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', ...(opts.body ? { 'Content-Type': 'application/json' } : {}) } });
-  if (r.status === 401) { token = ''; localStorage.removeItem('oj_token'); throw new Error('el token venció o no sirve: volvé a conectar'); }
+  if (r.status === 401) { if (token) avisar('Se venció la conexión con GitHub: tocá ☁ y pegá un token nuevo para que los pedidos lleguen al equipo.'); token = ''; localStorage.removeItem('oj_token'); throw new Error('el token venció o no sirve: volvé a conectar'); }
   if (!r.ok) throw new Error('GitHub respondió ' + r.status);
   return r.status === 204 ? null : r.json();
 }
@@ -1477,10 +1478,17 @@ function abrirPedido(ag, texto = '', proyecto) {
   document.getElementById('pdHacer').hidden = !hago || chat;
   document.getElementById('pdCopiar').className = chat || hago ? 'btn-sec' : 'btn-pri';
   pdVista.hidden = document.getElementById('pdVistaL').hidden = chat;
-  document.getElementById('pdSub').textContent = chat
+  const sub = document.getElementById('pdSub');
+  sub.textContent = chat
     ? `Le llega al equipo del piso «${pisoSel}». La Recepción lo toma en menos de 10 minutos, se lo pasan entre ellos y te contestan en «Conversaciones».`
     : hago ? 'Con «Abrir en Claude Code» se abre una ventana ya trabajando en el pedido. También lo podés copiar.'
     : 'Se arma el pedido completo y se copia. Abrí una sesión nueva de Claude Code en esa compu y pegalo con Ctrl+V.';
+  if (!chat) {   // Sin conexión a GitHub el pedido no puede llegar al equipo: decirlo y ofrecer conectarse ahí mismo.
+    const fal = document.createElement('div'); fal.className = 'pd-falta';
+    fal.innerHTML = `<b>No le llega al equipo:</b> ${token ? 'no hay ninguna compu elegida arriba.' : 'no estás conectado a GitHub en este navegador (o el token se venció).'} `;
+    if (!token) { const bt = document.createElement('button'); bt.className = 'btn-pri'; bt.textContent = 'Conectar'; bt.onclick = () => { cerrarPedido(); abrirLogin(); }; fal.appendChild(bt); }
+    sub.appendChild(fal);
+  }
   refrescarVista(); velo.hidden = false; pdTexto.focus();
 }
 function pedirTarea(linea) {
