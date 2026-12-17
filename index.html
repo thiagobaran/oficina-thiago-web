@@ -165,6 +165,10 @@
   .msg.yo .fotos { justify-content:flex-end; }
   .msg .fotos img { max-width:220px; max-height:220px; border-radius:10px; border:1px solid var(--line); cursor:zoom-in; background:#eef0f3; min-width:60px; min-height:60px; }
   #hiloEstado { font-size:12.5px; color:var(--mute); }
+  .nums { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .nums div { background:#fff; border:1px solid var(--line); border-radius:12px; padding:10px 12px; font-size:12.5px; line-height:1.35; color:#3b4252; }
+  .nums b { display:block; font-size:21px; line-height:1.2; color:#1b2130; font-variant-numeric:tabular-nums; }
+  .numsV { margin:8px 2px 0; font-size:12.5px; line-height:1.5; color:#3b4252; }
   .hoyRes { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px; }
   .hoyRes span { background:#fff; border:1px solid var(--line); border-radius:999px; padding:4px 9px; font-size:12px; color:#3b4252; }
   .hoyItem { display:flex; gap:8px; align-items:baseline; padding:6px 4px; border-bottom:1px solid #f0f1f4; font-size:13px; cursor:pointer; }
@@ -199,6 +203,7 @@
     <div class="botones">
       <button id="bNube" title="Ver la oficina online con todas tus compus">☁ Conectar</button>
       <button id="bDemo" title="Pone a todos a trabajar para ver el movimiento">▶ Simular día</button>
+      <button id="bDiaLibre" title="Les da el día de hoy libre: se van al boliche de al lado">🎉 Día libre</button>
       <button id="bLuz" title="Cambia entre la luz real, día y noche">☀ Luz: real</button>
       <button id="bGirar" title="La cámara gira sola alrededor de la oficina">↻ Girar</button>
       <button id="bTodo" title="Volver a ver toda la oficina">⤢ Ver todo</button>
@@ -216,6 +221,8 @@
   <div id="pedidos"></div>
   <h2 id="hHoyEq" hidden>Hoy en el equipo</h2>
   <div id="hoyEq"></div>
+  <h2 id="hNumeros" hidden>Números de la semana</h2>
+  <div id="numeros"></div>
   <h2>Hoy conviene</h2>
   <ol class="lista" id="hoy"><li class="pie">Sin apertura todavía.</li></ol>
 </aside>
@@ -303,7 +310,7 @@ renderer.toneMappingExposure = 1.05;
 host.prepend(renderer.domElement);
 
 const scene = new THREE.Scene();
-const CENTRO = new THREE.Vector3(15, 0, 10);
+const CENTRO = new THREE.Vector3(18.5, 0, 10);   // oficina (0-30) + boliche (30.5-39.5)
 const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 400);
 const DIR0 = new THREE.Vector3(1, 1.08, 1.15).normalize();
 cam.position.copy(CENTRO).addScaledVector(DIR0, 80);
@@ -318,7 +325,7 @@ controls.update();
 function resize() {
   const w = host.clientWidth, h = host.clientHeight;
   renderer.setSize(w, h);
-  const a = w / h, vh = a < 1.15 ? 15.5 / a : 11.6;
+  const a = w / h, vh = a < 1.15 ? 17.5 / a : 12.6;
   cam.left = -vh * a; cam.right = vh * a; cam.top = vh; cam.bottom = -vh;
   cam.updateProjectionMatrix();
 }
@@ -382,7 +389,7 @@ const mundo = new THREE.Group(); scene.add(mundo);
 const grupo = (x, z, rot = 0, ...hijos) => { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rot; g.add(...hijos); mundo.add(g); return g; };
 
 // ================= Grilla para caminar (A*) =================
-const CEL = .5, GW = 60, GH = 40;
+const CEL = .5, GW = 80, GH = 40;   // 40 x 20 m: la oficina (30 m) y el boliche al costado
 const bloq = new Uint8Array(GW * GH);
 function bloquear(x0, z0, x1, z1) {
   for (let i = Math.floor(x0 / CEL); i < Math.ceil(x1 / CEL); i++)
@@ -639,8 +646,9 @@ planta(19.8, 6.2, .8);
 const DESK = {
   dev: { x: 3.8, z: 12, tipo: 'code' }, disenador: { x: 9.5, z: 12, tipo: 'design' }, capataz: { x: 15.2, z: 12, tipo: 'tasks' },
   comercial: { x: 3.8, z: 17, tipo: 'sales' }, finanzas: { x: 9.5, z: 17, tipo: 'chart' }, busqueda: { x: 15.2, z: 17, tipo: 'tasks' },
+  atencion: { x: 25, z: 12.2, tipo: 'sales' },   // al lado del café: es la que recibe
 };
-const COLOR_SILLA = { dev: '#2f3f6b', disenador: '#7a2f52', comercial: '#2c5a59', finanzas: '#384a6b', capataz: '#7a4a24', busqueda: '#5a3d7a' };
+const COLOR_SILLA = { dev: '#2f3f6b', disenador: '#7a2f52', comercial: '#2c5a59', finanzas: '#384a6b', capataz: '#7a4a24', busqueda: '#5a3d7a', atencion: '#8a4b3a' };
 for (const [id, d] of Object.entries(DESK)) {
   escritorio(d.x, d.z);
   const s = pantalla(d.tipo, id); monitor(d.x, d.z, s);
@@ -684,6 +692,72 @@ bloquear(23.8, 18.8, 27.2, 19.8);
 grupo(25.5, 17.25, 0, caja(1.5, .05, .65, '#c58b5e', 0, .42, 0, { roughness: .4 }, .02), caja(1.3, .38, .5, '#3b414b', 0, .2, 0, {}, .02));
 bloquear(24.7, 16.9, 26.3, 17.6);
 planta(29.4, 19.4, 1.15, true); planta(20.2, 19.4, .9, false, '#c9826b'); planta(29.4, 11.4, .8);
+
+// --- Boliche «After Office»: al costado del café. Los empleados van cuando Thiago les da el día libre.
+// Lo que no se mueve va a «mundo» (se une con el resto); la pista, la bola, el neón y las luces van aparte porque se animan.
+const BX = 34.1;   // centro de la pista y de la cabina
+mundo.add(caja(8.8, .6, 13.6, '#2a2433', 34.9, -.3, 13.6, { roughness: .9 }, .15));
+mundo.add(caja(9.0, .08, 13.8, '#1d1924', 34.9, -.62, 13.6, {}, .04));
+{ const m = new THREE.Mesh(new THREE.PlaneGeometry(8.8, 13.4), M('#231d2c', { roughness: .25, metalness: .2 })); m.rotation.x = -PI / 2; m.position.set(34.9, .002, 13.6); m.receiveShadow = true; mundo.add(m); }
+mundo.add(caja(8.8, 3.1, .3, '#1b1726', 34.9, 1.55, 6.85, { roughness: .9 }, 0));
+bloquear(30.5, 6.6, 39.4, 7.0);
+vidrio(30.5, 7, 30.5, 20.3, [[12.4, 15.6]], 1.2);
+// cabina del DJ y parlantes
+grupo(BX, 8.2, 0, caja(2.4, 1.0, .8, '#15121c', 0, .5, 0, { roughness: .4 }, .04), caja(2.5, .05, .9, '#2a2433', 0, 1.02, 0, {}, .02),
+  ...[-.6, .6].flatMap(x => [cil(.24, .24, .04, '#0d0d10', x, 1.07, 0, {}, 24), cil(.04, .04, .05, '#c0c4cc', x, 1.1, 0, { metalness: .7 }, 10)]),
+  caja(.4, .03, .28, '#3a3f4a', 0, 1.06, -.05, {}, .01));
+bloquear(BX - 1.25, 7.75, BX + 1.25, 8.65);
+for (const x of [31.4, 36.9]) {
+  grupo(x, 7.6, 0, caja(.85, 1.9, .7, '#121015', 0, .95, 0, { roughness: .5 }, .04),
+    ...[.55, 1.3].map((y, i) => { const c = cil(i ? .14 : .26, i ? .14 : .26, .04, '#2b2b33', 0, y, .36, { metalness: .3 }, 24); c.rotation.x = PI / 2; return c; }));
+  bloquear(x - .45, 7.2, x + .45, 8.0);
+}
+// barra con taburetes y estante de botellas
+grupo(37.95, 14.4, 0, caja(.65, 1.05, 6.2, '#2b2233', 0, .525, 0, { roughness: .5 }, .04), caja(.8, .06, 6.4, '#8a6446', -.05, 1.08, 0, { roughness: .3 }, .02));
+bloquear(37.55, 11.2, 38.35, 17.6);
+grupo(38.95, 14.4, 0, caja(.35, 2.2, 6.0, '#1a1620', 0, 1.1, 0, {}, .02), ...[.9, 1.45, 2.0].map(y => caja(.4, .04, 5.9, '#3a2f45', .02, y, 0, {}, 0)));
+bloquear(38.7, 11.3, 39.4, 17.5);
+const BOTELLAS = ['#22c55e', '#f59e0b', '#ef4444', '#38bdf8', '#a855f7', '#f472b6'].map(c => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: .15, transparent: true, opacity: .85, roughness: .1 }));
+for (const [k, y] of [.9, 1.45, 2.0].entries()) for (let i = 0; i < 12; i++) {
+  const b = new THREE.Mesh(new THREE.CylinderGeometry(.045, .055, .26, 8), BOTELLAS[(i + k * 2) % 6]); b.position.set(38.82, y + .15, 11.75 + i * .48); mundo.add(b);
+}
+const TABURETES = [12.0, 13.2, 14.4, 15.6, 16.8];
+for (const z of TABURETES) banqueta(37.15, z);
+grupo(31.3, 18.9, 0, caja(1.6, .4, .8, '#5b2a6e', 0, .25, 0, {}, .1), caja(1.6, .55, .22, '#5b2a6e', 0, .6, -.3, {}, .1));
+bloquear(30.5, 18.5, 32.1, 19.3);
+planta(38.7, 19.4, 1, true, '#2a2433');
+
+const boliche = new THREE.Group(); scene.add(boliche);
+// pista: una grilla de baldosas que se prenden (una textura chica que se redibuja unas veces por segundo)
+const pistaC = document.createElement('canvas'); pistaC.width = 6 * 16; pistaC.height = 5 * 16;
+const pistaTex = new THREE.CanvasTexture(pistaC); pistaTex.colorSpace = THREE.SRGBColorSpace; pistaTex.magFilter = THREE.NearestFilter;
+const pistaMat = new THREE.MeshBasicMaterial({ map: pistaTex, toneMapped: false });
+{ const m = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 4.5), pistaMat); m.rotation.x = -PI / 2; m.position.set(BX, .008, 12.55); m.userData.sinSombra = true; boliche.add(m); }
+function pintarPista(on, t) {
+  const g = pistaC.getContext('2d');
+  for (let i = 0; i < 6; i++) for (let j = 0; j < 5; j++) {
+    const h = (i * 47 + j * 83 + Math.floor(t * 2.2) * 61) % 360, prendida = on && ((i + j + Math.floor(t * 2.2)) % 3 !== 0);
+    g.fillStyle = prendida ? `hsl(${h},90%,58%)` : on ? `hsl(${h},50%,18%)` : '#2c2636';
+    g.fillRect(i * 16, j * 16, 16, 16); g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(i * 16, j * 16, 16, 1); g.fillRect(i * 16, j * 16, 1, 16);
+  }
+  pistaTex.needsUpdate = true;
+}
+pintarPista(false, 0);
+// bola de espejos
+const bola = new THREE.Mesh(new THREE.IcosahedronGeometry(.34, 2), new THREE.MeshStandardMaterial({ color: '#e5e7eb', metalness: 1, roughness: .12, flatShading: true, emissive: '#6b7280', emissiveIntensity: .2 }));
+bola.position.set(BX, 2.75, 12.5); boliche.add(bola);
+boliche.add(caja(.015, .6, .015, '#9aa1ab', BX, 3.25, 12.5, {}, 0));
+// cartel de neón
+const neonTex = texCanvas(1024, 256, (g, w, h) => {
+  g.clearRect(0, 0, w, h); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = 'italic 800 132px "Segoe UI", sans-serif';
+  g.shadowColor = '#ff3df2'; g.lineWidth = 9; g.strokeStyle = '#ff7cf6';
+  for (const b of [40, 18]) { g.shadowBlur = b; g.strokeText('AFTER OFFICE', w / 2, h / 2); }
+  g.shadowBlur = 0; g.fillStyle = '#ffe1fd'; g.fillText('AFTER OFFICE', w / 2, h / 2);
+});
+const neonMat = new THREE.MeshBasicMaterial({ map: neonTex, transparent: true, toneMapped: false, color: '#5a4a5c' });
+{ const m = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.15), neonMat); m.position.set(BX, 2.35, 7.02); m.userData.sinSombra = true; boliche.add(m); }
+// luces de colores (apagadas fuera de la fiesta: una luz en 0 igual se calcula)
+const LUCES_FIESTA = ['#ff2bd6', '#22d3ee', '#facc15'].map((c, i) => { const l = new THREE.PointLight(c, 0, 7, 1.4); l.visible = false; l.position.set(BX, 2.4, 12.5); boliche.add(l); return l; });
 
 scene.traverse(o => { if (o.isMesh && !o.userData.sinSombra) { o.castShadow = true; o.receiveShadow = true; } });
 
@@ -738,6 +812,7 @@ const AG = [
   { id: 'guardian', nom: 'Guardián', rol: 'seguridad y QA', ropa: '#2f7a58', pant: '#263238', piel: '#d9a27a', pelo: '#3b2a1e', acc: 'gorra', col: '#2f7a58' },
   { id: 'comercial', nom: 'Comercial', rol: 'ventas', ropa: '#f4f2ee', pant: '#2c3e66', piel: '#eabf9b', pelo: '#111111', acc: 'auricular', corbata: '#0ea5a4', pelo2: 'rodete', col: '#0ea5a4' },
   { id: 'busqueda', nom: 'Búsqueda', rol: 'oportunidades', ropa: '#8b5cf6', pant: '#2a2f3a', piel: '#e3b48f', pelo: '#3a2618', acc: 'anteojos', col: '#7c3aed' },
+  { id: 'atencion', nom: 'Atención', rol: 'contesta los mails', ropa: '#d9534f', pant: '#2f3542', piel: '#e9b994', pelo: '#6b3a1f', acc: 'auricular', pelo2: 'largo', col: '#d9534f' },
   { id: 'finanzas', nom: 'Finanzas', rol: 'mercado', ropa: '#9cc0ea', pant: '#30384a', piel: '#c48a62', pelo: '#5c3b23', acc: 'anteojos', corbata: '#1e3a8a', col: '#5b5bd6' },
 ];
 
@@ -816,6 +891,19 @@ const OCIO = [
   { s: 'escritorio', e: 'en su escritorio' }, { s: 'escritorio', e: 'en su escritorio' }, { s: 'escritorio', e: 'en su escritorio' }, { s: 'escritorio', e: 'en su escritorio' },
 ];
 const OCIOSOS = ['libre', 'en el café', 'descansando', 'en su escritorio', 'tomando agua'];
+// Día libre: se van al boliche. La pista pesa más que la barra; la cabina del DJ es de uno solo.
+const PISTA = [[32.4, 11.1], [33.6, 11.1], [34.8, 11.1], [36.0, 11.1], [33.0, 12.5], [34.2, 12.5], [35.4, 12.5], [32.4, 13.9], [33.6, 13.9], [34.8, 13.9], [36.0, 13.9]];
+const FIESTA = [
+  ...PISTA.map(([x, z]) => ({ s: S(x, z, PI + (Math.random() - .5) * .8), e: 'en la pista', peso: 3 })),
+  ...TABURETES.map(z => ({ s: S(37.15, z, PI / 2, true), e: 'en la barra', taza: 1, peso: 1 })),
+  { s: S(BX, 7.4, 0), e: 'pasando música', peso: 2 },
+  ...[30.95, 31.65].map(x => ({ s: S(x, 18.95, 0, true), e: 'en el sillón', taza: 1, peso: 1 })),
+];
+const DE_FIESTA = ['al boliche', ...new Set(FIESTA.map(o => o.e))];
+// El día libre vale por el día en que se dio y en este navegador. Las tareas programadas siguen corriendo:
+// si alguno tiene que laburar, vuelve a su escritorio y después vuelve a la fiesta.
+const hoyStr = () => new Date().toLocaleDateString('en-CA');
+const diaLibre = () => localStorage.getItem('oj_dia_libre') === hoyStr();
 
 const P = {};
 AG.forEach(a => {
@@ -914,7 +1002,7 @@ document.getElementById('tkGuardar').onclick = async () => {
 const DEMO = {
   capataz: ['Corriendo estado.py', 'Leyendo 14 repos', 'Escribiendo el diario'], dev: ['Edit: Vacaciones.jsx', 'npm run build', 'git push origin dev'],
   disenador: ['Probando en 375 px', 'Ajustando tipografía', 'Screenshot en tablet'], guardian: ['gitleaks: 0 hallazgos', 'Recorriendo el login', 'npm audit'],
-  comercial: ['Buscando productoras en CABA', 'Borrador de presupuesto', 'Leyendo licitaciones'], finanzas: ['Dólar MEP', 'Noticias del BCRA', 'Armando el resumen'], busqueda: ['Buscando proyectos', 'Leyendo LinkedIn', 'Armando una propuesta'],
+  comercial: ['Buscando productoras en CABA', 'Borrador de presupuesto', 'Leyendo licitaciones'], finanzas: ['Dólar MEP', 'Noticias del BCRA', 'Armando el resumen'], busqueda: ['Buscando proyectos', 'Leyendo LinkedIn', 'Armando una propuesta'], atencion: ['Leyendo respuestas', 'Escribiendo un borrador', 'Anotando quién contestó'],
   thiago: ['Revisando el brief', 'Probando la app', 'Mirando el diario'],
 };
 let demoT = 0;
@@ -932,7 +1020,7 @@ setInterval(() => { if (demo) pasoDemo(); }, 7000);
 function horaLaboral() { const h = new Date().getHours(); return h >= 8 && h < 20; }
 
 function aplicar() {
-  const act = datos.activos || {}, noche = !horaLaboral() && !demo, reunion = !!act.capataz;
+  const act = datos.activos || {}, noche = !horaLaboral() && !demo, reunion = !!act.capataz, fiesta = diaLibre();
   let silla = 0;
   for (const a of AG) {
     const p = P[a.id], ac = act[a.id];
@@ -947,6 +1035,7 @@ function aplicar() {
     p.tour = null; p.accion = '';
     if (a.id === 'thiago' && !demo) { p.oculto = true; p.estado = 'fuera'; if (p.dest !== SILLA.thiago || p.ruta.length) { p.dest = SILLA.thiago; p.ruta = []; llegar(p); } continue; }
     p.oculto = false;
+    if (fiesta) { if (!DE_FIESTA.includes(p.estado)) { p.estado = 'al boliche'; p.taza = false; p.espera = Math.random() * 1.5; } continue; }
     if (reunion && a.id !== 'thiago') { p.estado = 'reunión'; p.taza = false; ir(p, REUNION[silla++ % REUNION.length]); continue; }
     if (noche) { p.estado = 'durmiendo'; p.taza = false; ir(p, SILLA[a.id]); continue; }
     if (!OCIOSOS.includes(p.estado)) { p.estado = 'libre'; p.espera = Math.random() * 3; }
@@ -955,10 +1044,11 @@ function aplicar() {
 }
 
 function vagar(p, dt) {
-  if (!OCIOSOS.includes(p.estado) || p.oculto || p.ruta.length) return;
+  const fiesta = diaLibre();
+  if (!(fiesta ? DE_FIESTA : OCIOSOS).includes(p.estado) || p.oculto || p.ruta.length) return;
   p.espera -= dt; if (p.espera > 0) return;
-  p.espera = 9 + Math.random() * 16;
-  const op = OCIO.filter(o => o.s === 'escritorio' || !ocupado(o.s, p.id));
+  p.espera = fiesta ? 12 + Math.random() * 18 : 9 + Math.random() * 16;
+  const op = (fiesta ? FIESTA : OCIO).filter(o => o.s === 'escritorio' || !ocupado(o.s, p.id)).flatMap(o => Array(o.peso || 1).fill(o));
   const o = op[Math.floor(Math.random() * op.length)];
   p.estado = o.e; p.taza = !!o.taza;
   ir(p, o.s === 'escritorio' ? SILLA[p.id] : o.s);
@@ -978,7 +1068,7 @@ const suave = (o, prop, v, k) => { o[prop] += (v - o[prop]) * k; };
 function angLerp(a, b, k) { const d = ((b - a + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI; return a + d * k; }
 function posar(p, t, dt) {
   const r = p.rig, k = 1 - Math.exp(-dt * 11);
-  let cadY = .9, mu = [0, 0], ro = [0, 0], br = [.04, .04], brZ = [-.07, .07], cab = 0, cabY = 0, tor = 0;
+  let cadY = .9, mu = [0, 0], ro = [0, 0], br = [.04, .04], brZ = [-.07, .07], cab = 0, cabY = 0, tor = 0, giro = 0;
   if (p.ruta.length) {
     const s = t * 8.5 + p.fase;
     mu = [Math.sin(s) * .55, -Math.sin(s) * .55];
@@ -992,6 +1082,14 @@ function posar(p, t, dt) {
     else if (p.estado === 'durmiendo') { br = [-1.15, -1.15]; brZ = [.25, -.25]; cab = .75; tor = .38; }
     else if (p.estado === 'reunión') { br = [-.65, -.65]; brZ = [.1, -.1]; cab = Math.sin(t * .9 + p.fase) * .08; cabY = Math.sin(t * .45 + p.fase) * .35; }
     else { br = [-.35, p.taza ? -1.1 : -.35]; cab = Math.sin(t * .7 + p.fase) * .07; cabY = Math.sin(t * .3 + p.fase) * .3; }
+  } else if (p.estado === 'en la pista') {
+    const s = t * 7.2 + p.fase, b = Math.sin(s);
+    cadY = .87 + Math.abs(b) * .07; mu = [b * .22, -b * .22]; ro = [Math.max(0, b) * .45, Math.max(0, -b) * .45];
+    br = Math.floor(p.fase) % 2 ? [-2.75 + b * .3, -2.75 - b * .3] : [-1.5 + b * .9, -1.5 - b * .9]; brZ = [-.3, .3];
+    cab = b * .12; cabY = Math.sin(s * .5) * .45; tor = b * .05; giro = Math.sin(s * .25) * .6;
+  } else if (p.estado === 'pasando música') {
+    const b = Math.sin(t * 8 + p.fase);
+    cadY = .9 + Math.abs(b) * .02; br = [-1.15 + b * .12, -1.0 + Math.sin(t * 3) * .25]; brZ = [.22, -.22]; cab = .18 + b * .12;
   } else {
     cadY = .9 + Math.sin(t * 2 + p.fase) * .005;
     if (p.id === 'capataz' && p.estado === 'trabajando') { br = [.05, -1.55 + Math.sin(t * 3) * .2]; brZ = [-.07, .35]; cabY = Math.sin(t * .8) * .4; }
@@ -1000,7 +1098,7 @@ function posar(p, t, dt) {
   }
   suave(r.cad.position, 'y', cadY, k);
   for (let i = 0; i < 2; i++) { suave(r.piernas[i].mu.rotation, 'x', mu[i], k); suave(r.piernas[i].ro.rotation, 'x', ro[i], k); suave(r.brazos[i].rotation, 'x', br[i], k); suave(r.brazos[i].rotation, 'z', brZ[i], k); }
-  suave(r.cab.rotation, 'x', cab, k * .6); suave(r.cab.rotation, 'y', cabY, k * .4); suave(r.tor.rotation, 'x', tor, k * .6);
+  suave(r.cab.rotation, 'x', cab, k * .6); suave(r.cab.rotation, 'y', cabY, k * .4); suave(r.tor.rotation, 'x', tor, k * .6); suave(r.tor.rotation, 'y', giro, k * .5);
   r.tazaMano.visible = p.taza;
 }
 
@@ -1174,12 +1272,12 @@ const tmp = new THREE.Vector3();
 function moverCamara(dt) {
   if (!foco) return;
   const k = 1 - Math.exp(-dt * 3.5);
-  const obj = foco.todo ? CENTRO : tmp.copy(P[foco.id].g.position).setY(.9);
-  const zoom = foco.todo ? 1 : 2.3;
+  const obj = foco.todo ? CENTRO : foco.punto || tmp.copy(P[foco.id].g.position).setY(.9);
+  const zoom = foco.todo ? 1 : foco.zoom || 2.3;
   const delta = obj.clone().sub(controls.target).multiplyScalar(k);
   controls.target.add(delta); cam.position.add(delta);
   cam.zoom += (zoom - cam.zoom) * k; cam.updateProjectionMatrix();
-  if (foco.todo && delta.length() < .002 && Math.abs(cam.zoom - zoom) < .002) foco = null;
+  if ((foco.todo || foco.punto) && delta.length() < .002 && Math.abs(cam.zoom - zoom) < .002) foco = null;
 }
 
 // ================= Panel lateral =================
@@ -1192,7 +1290,7 @@ function esc(s) { return String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;'
 function textoEstado(p) {
   if (p.estado === 'trabajando') return `Trabajando${p.proyecto && p.proyecto !== 'demo' ? ' en ' + esc(p.proyecto) : ''}${p.accion ? ' · ' + esc(p.accion) : ''}`;
   if (p.oculto) return 'Fuera de la oficina';
-  return { libre: 'Disponible', 'reunión': 'En la daily', durmiendo: 'Fuera de horario' }[p.estado] || esc(p.estado[0].toUpperCase() + p.estado.slice(1));
+  return { libre: 'Disponible', 'reunión': 'En la daily', durmiendo: 'Fuera de horario', 'al boliche': 'Yendo al boliche 🎉', 'en la pista': 'Bailando en la pista 🪩', 'en la barra': 'En la barra 🍹', 'pasando música': 'Pasando música 🎧', 'en el sillón': 'Charlando en el sillón' }[p.estado] || esc(p.estado[0].toUpperCase() + p.estado.slice(1));
 }
 function pintarPanel() {
   document.getElementById('cards').innerHTML = AG.map(a => {
@@ -1207,6 +1305,7 @@ function pintarPanel() {
   }).join('');
   document.querySelectorAll('.card').forEach(c => c.onclick = () => seleccionar(c.dataset.id, true));
   document.querySelectorAll('[data-pedir]').forEach(b => b.onclick = e => { e.stopPropagation(); abrirPedido(b.dataset.pedir); });
+  pintarNumeros();
   const hoy = datos.pizarra || [];
   document.getElementById('hoy').innerHTML = hoy.length ? hoy.map((l, i) => `<li><span>${esc(limpiar(l))}</span><button class="mini" data-tarea="${i}">Pedírselo</button></li>`).join('') : '<li class="pie">Sin apertura todavía.</li>';
   document.querySelectorAll('[data-tarea]').forEach(b => b.onclick = () => pedirTarea(hoy[+b.dataset.tarea]));
@@ -1218,7 +1317,7 @@ function datoPedido(i) {
   return { piso: g('Piso'), agente: g('Agente'), proyecto: g('Proyecto'), propuesta: !!g('Propuesta'), adjuntos: g('Adjuntos').split(',').map(s => s.trim()).filter(Boolean), texto: b.split('\n---\n').slice(1).join('\n---\n').trim() };
 }
 // ================= Conversaciones con el equipo (cada pedido es un hilo) =================
-const NOM = { thiago: 'Vos', capataz: 'Capataz', dev: 'Dev', disenador: 'Diseño', guardian: 'Guardián', comercial: 'Comercial', finanzas: 'Finanzas', busqueda: 'Búsqueda' };
+const NOM = { thiago: 'Vos', capataz: 'Capataz', dev: 'Dev', disenador: 'Diseño', guardian: 'Guardián', comercial: 'Comercial', finanzas: 'Finanzas', busqueda: 'Búsqueda', atencion: 'Atención' };
 const COLOR = id => (AG.find(a => a.id === id) || { col: '#8a8f98' }).col;
 const etiquetas = i => (i.labels || []).map(l => l.name);
 function estadoHilo(i) {
@@ -1363,6 +1462,15 @@ async function descartar(texto, quien = 'capataz', motivo = '', detalle = '') { 
   } catch (e) { avisar('No se pudo: ' + e.message); }
 }
 // Panel «Hoy en el equipo»: lo que se movió hoy, en todos los pisos
+// Números reales de la oficina: los calcula oficina/numeros.py en la compu y llegan con el estado del piso
+function pintarNumeros() {
+  const n = datos.numeros, h = document.getElementById('hNumeros'), box = document.getElementById('numeros');
+  h.hidden = !n; if (!n) { box.innerHTML = ''; return; }
+  const v = n.ventas, d = v && v.demo, pl = (k, uno, varios) => `${+k || 0} ${+k === 1 ? uno : varios}`;
+  box.innerHTML = `<div class="nums"><div><b>${+n.entregas || 0}</b>trabajos entregados</div><div><b>${+n.decisiones || 0}</b>decisiones tuyas</div>
+    <div><b>${esc(n.equipo || '')}</b>tardan en contestarte</div><div><b>${+n.esperan || 0}</b>te esperan${n.esperan ? `, la más vieja hace ${esc(n.mas_viejo || '')}` : ''}</div></div>`
+    + (v ? `<p class="numsV">Ventas: ${pl(v.mandados, 'mail', 'mails')}, ${pl(v.si, 'sí', 'sí')}, ${pl(v.preguntas, 'pregunta', 'preguntas')} y ${pl(v.no, 'no', 'no')}.${d ? ` Demo: ${pl(d.visitas, 'visita', 'visitas')}, ${pl(d.contactos, 'tocó', 'tocaron')} contacto.` : ''}</p>` : '');
+}
 let hoyEq = [], ultHoy = 0;
 function cargarHoyEq() {
   if (!token || Date.now() - ultHoy < 60000) return;
@@ -1413,7 +1521,7 @@ document.getElementById('hiloCopiar').onclick = async () => { if (hiloIssue) { a
 // ================= Corregir: Thiago le enseña algo a un empleado =================
 // La corrección va al hilo como mensaje «correccion» (sin mover el pedido de lugar). La Recepción de ese piso
 // la pasa al aprendizajes.md del empleado y la marca «guardada». Así funciona igual desde el celular.
-const CORR = ['dev', 'disenador', 'guardian', 'comercial', 'finanzas', 'busqueda', 'capataz'], corrBox = document.getElementById('corrBox');
+const CORR = ['dev', 'disenador', 'guardian', 'comercial', 'finanzas', 'busqueda', 'atencion', 'capataz'], corrBox = document.getElementById('corrBox');
 const corrTexto = document.getElementById('corrTexto'), corrQuien = document.getElementById('corrQuien');
 let hiloEmp = 'dev';
 corrQuien.innerHTML = CORR.map(q => `<option value="${q}">${NOM[q]}</option>`).join('');
@@ -1445,7 +1553,7 @@ document.getElementById('hiloHecho').onclick = async () => {
 // ================= Pedidos: armar el texto para pegar en Claude Code =================
 const velo = document.getElementById('velo'), pdAgente = document.getElementById('pdAgente'), pdProyecto = document.getElementById('pdProyecto');
 const pdTexto = document.getElementById('pdTexto'), pdVista = document.getElementById('pdVista');
-const QUIEN = { dev: 'dev', 'diseño': 'disenador', disenador: 'disenador', 'guardián': 'guardian', guardian: 'guardian', thiago: 'thiago', capataz: 'capataz', comercial: 'comercial', finanzas: 'finanzas', 'búsqueda': 'busqueda', busqueda: 'busqueda' };
+const QUIEN = { dev: 'dev', 'diseño': 'disenador', disenador: 'disenador', 'guardián': 'guardian', guardian: 'guardian', thiago: 'thiago', capataz: 'capataz', comercial: 'comercial', finanzas: 'finanzas', 'búsqueda': 'busqueda', busqueda: 'busqueda', 'atención': 'atencion', atencion: 'atencion' };
 pdAgente.innerHTML = AG.map(a => `<option value="${a.id}">${a.id === 'thiago' ? 'Yo, con Claude' : a.nom + ' · ' + a.rol}</option>`).join('');
 function adivinarProyecto(texto) {
   const t = texto.toLowerCase(), ps = datos.proyectos || [];
@@ -1465,6 +1573,7 @@ function armarPedido() {
   else if (ag === 'capataz') L.push(`Actuá como el Capataz de mi oficina virtual. Corré: python -I "${dir}\\capataz\\estado.py" --modo apertura`, 'Con ese informe:', txt, '', 'Solo leé y reportá: no modifiques ningún repo.');
   else if (ag === 'comercial') L.push(`Actuá como el agente Comercial de mi oficina virtual. Leé "${dir}\\comercial\\perfil.md" y "${dir}\\comercial\\seguimiento.md" y:`, txt, '', 'Solo datos públicos de empresas. No mandes ningún mensaje: dejame borradores para que los revise.');
   else if (ag === 'busqueda') L.push(`Usá el subagente "busqueda" para esto (lee ${dir}\\busqueda\\perfil.md):`, txt, '', 'Nunca envíes una postulación ni escribas a nadie: el Enviar final lo toco yo.');
+  else if (ag === 'atencion') L.push('Usá el subagente "atencion" para esto:', txt, '', 'No mandes ningún mail: dejame borradores en Gmail y el Enviar lo toco yo.');
   else if (ag === 'finanzas') L.push(`Actuá como el agente Finanzas de mi oficina virtual. Corré: python -I "${dir}\\finanzas\\mercado.py"`, 'Con esos datos:', txt, '', 'Es solo información: no me recomiendes comprar ni vender nada.');
   return L.join('\n');
 }
@@ -1551,6 +1660,30 @@ document.getElementById('pdCopiar').onclick = async () => {
   avisar(`Copiado ✓  Abrí una sesión nueva de Claude Code${pr ? ' en «' + pr + '»' : ''} y pegalo con Ctrl+V.`);
 };
 
+// ================= Día libre: boliche =================
+let ultPista = -1, fiestaAntes = null;
+function animarBoliche(t) {
+  const on = diaLibre();
+  if (on !== fiestaAntes) {
+    fiestaAntes = on; LUCES_FIESTA.forEach(l => { l.visible = on; l.intensity = 0; });
+    neonMat.color.set(on ? '#ffffff' : '#5a4a5c'); BOTELLAS.forEach(m => m.emissiveIntensity = on ? 1.1 : .15);
+    pintarPista(on, t); bDiaLibre.classList.toggle('on', on); bDiaLibre.textContent = on ? '🎉 De fiesta' : '🎉 Día libre';
+  }
+  if (!on) return;
+  bola.rotation.y = t * .8;
+  LUCES_FIESTA.forEach((l, i) => { const a = t * (.9 + i * .35) + i * 2.1; l.position.set(BX + Math.cos(a) * 2.2, 2.3, 12.5 + Math.sin(a * 1.3) * 1.8); l.intensity = 9 + Math.sin(t * 6 + i * 2) * 5; });
+  neonMat.color.setScalar(Math.random() < .015 ? .55 : 1);   // titila de vez en cuando
+  if (Math.floor(t * 2.2) !== ultPista) { ultPista = Math.floor(t * 2.2); pintarPista(true, t); }
+}
+const bDiaLibre = document.getElementById('bDiaLibre');
+bDiaLibre.onclick = () => {
+  const on = !diaLibre();
+  if (on) localStorage.setItem('oj_dia_libre', hoyStr()); else localStorage.removeItem('oj_dia_libre');
+  aplicar();
+  if (on) { sel = null; foco = { punto: new THREE.Vector3(BX + .4, .9, 13.2), zoom: 1.7 }; avisar('Día libre 🎉  Se fueron al boliche. Las tareas programadas siguen andando: si alguno tiene que laburar, vuelve a su escritorio y después sigue la fiesta.'); }
+  else { foco = { todo: true }; avisar('Se terminó la fiesta: todos de vuelta a la oficina.'); }
+};
+
 // ================= Bucle principal =================
 const reloj = new THREE.Clock();
 const v3 = new THREE.Vector3();
@@ -1588,6 +1721,7 @@ function frame(ahora) {
   LEDS.forEach((m, i) => { m.emissiveIntensity = .6 + .9 * (Math.sin(t * (3 + i * 1.7) + i) > .2); });
   const caida = !!datos.caidas; alarma.visible = caida;
   if (caida) { alarma.rotation.y = t * 4; alarmaLuz.intensity = 6 + Math.sin(t * 8) * 5; alarmaMat.emissiveIntensity = 1.5 + Math.sin(t * 8); }
+  animarBoliche(t);
   moverCamara(dt);
   controls.update(dt);
   if (++nCuadro % CAL.sombraCada === 0) renderer.shadowMap.needsUpdate = true;
@@ -1608,7 +1742,7 @@ function frame(ahora) {
     if (prev.zIndex !== nuevo.zIndex) p.tag.style.zIndex = nuevo.zIndex;
     if (prev.clase !== nuevo.clase) p.tag.className = nuevo.clase;
     tagPrev.set(a.id, nuevo);
-    const txt = p.estado === 'trabajando' ? p.accion : p.estado === 'durmiendo' ? 'z z z' : '';
+    const txt = p.estado === 'trabajando' ? p.accion : p.estado === 'durmiendo' ? 'z z z' : p.estado === 'en la pista' && !p.ruta.length ? '♪ ♫' : p.estado === 'pasando música' && !p.ruta.length ? '🎧 ♫' : '';
     if (p.burbuja.textContent !== txt) { p.burbuja.textContent = txt; p.burbuja.hidden = !txt; p.burbuja.className = 'burbuja' + (p.estado === 'durmiendo' ? ' zzz' : ''); }
   }
 }
